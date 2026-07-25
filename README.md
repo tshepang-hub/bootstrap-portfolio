@@ -39,6 +39,22 @@ Every push to your main branch will redeploy automatically.
 
 If your custom domain was on Netlify, update DNS in your domain provider to point to Vercel instead (Vercel shows the exact records under Project Settings → Domains).
 
+## Contact form setup
+
+The contact form sends messages directly to your inbox via [Web3Forms](https://web3forms.com) (free).
+
+1. Go to [web3forms.com](https://web3forms.com) and create an access key using **Tshepangbaloyi26@gmail.com**
+2. Copy `.env.example` to `.env.local` and paste your key:
+   ```bash
+   cp .env.example .env.local
+   ```
+3. On Vercel, add the same key under **Project Settings → Environment Variables**:
+   - Name: `NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY`
+   - Value: your access key from step 1
+4. Redeploy the site
+
+Without this key, the form will show a configuration error when someone tries to send a message.
+
 ## Project Structure
 
 ```

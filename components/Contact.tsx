@@ -1,28 +1,61 @@
 "use client";
 
 import { useState } from "react";
-import { Github, Linkedin, Mail, MapPin, Phone, Send } from "lucide-react";
+import { Github, Linkedin, Loader2, Mail, MapPin, Phone, Send } from "lucide-react";
 import Reveal from "./Reveal";
 
-export default function Contact() {
-  const [notification, setNotification] = useState<string | null>(null);
+type Notification = {
+  message: string;
+  type: "success" | "error";
+};
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+export default function Contact() {
+  const [notification, setNotification] = useState<Notification | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const accessKey = process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY;
+
+  const showNotification = (message: string, type: "success" | "error") => {
+    setNotification({ message, type });
+    setTimeout(() => setNotification(null), 5000);
+  };
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
+    if (!accessKey) {
+      showNotification("Contact form is not configured yet.", "error");
+      return;
+    }
+
+    setIsSubmitting(true);
+
     const form = e.currentTarget;
     const formData = new FormData(form);
-    const name = formData.get("name") as string;
-    const email = formData.get("email") as string;
-    const message = formData.get("message") as string;
+    formData.append("access_key", accessKey);
+    formData.append("subject", `Portfolio contact from ${formData.get("name")}`);
+    formData.append("from_name", "Tshepang Baloyi Portfolio");
 
-    // Open the visitor's email client with the message pre-filled
-    const subject = encodeURIComponent(`Portfolio contact from ${name}`);
-    const body = encodeURIComponent(`${message}\n\nFrom: ${name} (${email})`);
-    window.location.href = `mailto:Tshepangbaloyi26@gmail.com?subject=${subject}&body=${body}`;
+    try {
+      const response = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        body: formData,
+      });
 
-    setNotification("Thank you for your message! I'll get back to you soon.");
-    form.reset();
-    setTimeout(() => setNotification(null), 5000);
+      const data = await response.json();
+
+      if (!data.success) {
+        showNotification("Failed to send your message. Please try again.", "error");
+        return;
+      }
+
+      showNotification("Thank you for your message! I'll get back to you soon.", "success");
+      form.reset();
+    } catch {
+      showNotification("Something went wrong. Please try again.", "error");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -54,7 +87,8 @@ export default function Contact() {
                   id="name"
                   name="name"
                   required
-                  className="w-full px-4 py-3 bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-colors"
+                  disabled={isSubmitting}
+                  className="w-full px-4 py-3 bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-colors disabled:opacity-60"
                 />
               </div>
               <div>
@@ -69,7 +103,8 @@ export default function Contact() {
                   id="email"
                   name="email"
                   required
-                  className="w-full px-4 py-3 bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-colors"
+                  disabled={isSubmitting}
+                  className="w-full px-4 py-3 bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-colors disabled:opacity-60"
                 />
               </div>
               <div>
@@ -84,12 +119,26 @@ export default function Contact() {
                   name="message"
                   rows={5}
                   required
-                  className="w-full px-4 py-3 bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-colors resize-none"
+                  disabled={isSubmitting}
+                  className="w-full px-4 py-3 bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-colors resize-none disabled:opacity-60"
                 />
               </div>
-              <button type="submit" className="btn-primary w-full">
-                <Send className="w-5 h-5 mr-2" />
-                Send Message
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="btn-primary w-full disabled:opacity-60 disabled:cursor-not-allowed disabled:transform-none disabled:hover:scale-100"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                    Sending...
+                  </>
+                ) : (
+                  <>
+                    <Send className="w-5 h-5 mr-2" />
+                    Send Message
+                  </>
+                )}
               </button>
             </form>
           </Reveal>
@@ -169,8 +218,14 @@ export default function Contact() {
 
       {/* Notification toast */}
       {notification && (
-        <div className="fixed top-4 right-4 z-50 p-4 rounded-lg shadow-lg max-w-sm bg-accent-500 text-white">
-          {notification}
+        <div
+          role="status"
+          aria-live="polite"
+          className={`fixed top-4 right-4 z-50 p-4 rounded-lg shadow-lg max-w-sm text-white ${
+            notification.type === "success" ? "bg-accent-500" : "bg-red-500"
+          }`}
+        >
+          {notification.message}
         </div>
       )}
     </section>
