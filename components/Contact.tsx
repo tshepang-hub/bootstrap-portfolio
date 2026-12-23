@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { Github, Linkedin, Loader2, Mail, MapPin, Phone, Send } from "lucide-react";
+import { useRef, useState } from "react";
+import { Github, Linkedin, Mail, MapPin, Phone } from "lucide-react";
+import { profile } from "@/lib/profile";
+import HoldProgressButton from "./micro/HoldProgressButton";
 import Reveal from "./Reveal";
 
 type Notification = {
@@ -10,8 +12,11 @@ type Notification = {
 };
 
 export default function Contact() {
+  const formRef = useRef<HTMLFormElement>(null);
   const [notification, setNotification] = useState<Notification | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [progress, setProgress] = useState<number | null>(null);
+  const [done, setDone] = useState(false);
 
   const accessKey = process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY;
 
@@ -20,8 +25,14 @@ export default function Contact() {
     setTimeout(() => setNotification(null), 5000);
   };
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const submitForm = async () => {
+    const form = formRef.current;
+    if (!form) return;
+
+    if (!form.reportValidity()) {
+      showNotification("Please fill in your name, email, and message first.", "error");
+      return;
+    }
 
     if (!accessKey) {
       showNotification("Contact form is not configured yet.", "error");
@@ -29,8 +40,16 @@ export default function Contact() {
     }
 
     setIsSubmitting(true);
+    setDone(false);
+    setProgress(8);
 
-    const form = e.currentTarget;
+    const tick = window.setInterval(() => {
+      setProgress((current) => {
+        if (current === null) return 8;
+        return Math.min(current + 12, 88);
+      });
+    }, 180);
+
     const formData = new FormData(form);
     formData.append("access_key", accessKey);
     formData.append("subject", `Portfolio contact from ${formData.get("name")}`);
@@ -43,15 +62,25 @@ export default function Contact() {
       });
 
       const data = await response.json();
+      window.clearInterval(tick);
 
       if (!data.success) {
+        setProgress(null);
         showNotification("Failed to send your message. Please try again.", "error");
         return;
       }
 
+      setProgress(100);
+      setDone(true);
       showNotification("Thank you for your message! I'll get back to you soon.", "success");
       form.reset();
+      window.setTimeout(() => {
+        setDone(false);
+        setProgress(null);
+      }, 1800);
     } catch {
+      window.clearInterval(tick);
+      setProgress(null);
       showNotification("Something went wrong. Please try again.", "error");
     } finally {
       setIsSubmitting(false);
@@ -59,26 +88,32 @@ export default function Contact() {
   };
 
   return (
-    <section id="contact" className="py-20 lg:py-32 bg-neutral-50 dark:bg-neutral-900">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <Reveal className="text-center mb-16">
-          <h2 className="text-4xl md:text-5xl font-heading font-bold mb-6">
+    <section id="contact" className="bg-neutral-50 py-20 dark:bg-neutral-900 lg:py-32">
+      <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+        <Reveal className="mb-16 text-center">
+          <h2 className="mb-6 font-heading text-4xl font-bold md:text-5xl">
             Get In <span className="text-primary-600 dark:text-primary-400">Touch</span>
           </h2>
-          <p className="text-lg text-neutral-600 dark:text-neutral-400 max-w-2xl mx-auto">
+          <p className="mx-auto max-w-2xl text-lg text-neutral-600 dark:text-neutral-400">
             Have a project in mind or want to collaborate? I&apos;d love to hear from
             you!
           </p>
         </Reveal>
 
-        <div className="grid lg:grid-cols-2 gap-12">
-          {/* Contact Form */}
+        <div className="grid gap-12 lg:grid-cols-2">
           <Reveal>
-            <form onSubmit={handleSubmit} className="space-y-6">
+            <form
+              ref={formRef}
+              onSubmit={(event) => {
+                event.preventDefault();
+                void submitForm();
+              }}
+              className="space-y-6"
+            >
               <div>
                 <label
                   htmlFor="name"
-                  className="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2"
+                  className="mb-2 block text-sm font-medium text-neutral-700 dark:text-neutral-300"
                 >
                   Name
                 </label>
@@ -88,13 +123,13 @@ export default function Contact() {
                   name="name"
                   required
                   disabled={isSubmitting}
-                  className="w-full px-4 py-3 bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-colors disabled:opacity-60"
+                  className="w-full rounded-lg border border-neutral-300 bg-white px-4 py-3 transition-colors focus:border-transparent focus:ring-2 focus:ring-primary-500 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-800"
                 />
               </div>
               <div>
                 <label
                   htmlFor="email"
-                  className="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2"
+                  className="mb-2 block text-sm font-medium text-neutral-700 dark:text-neutral-300"
                 >
                   Email
                 </label>
@@ -104,13 +139,13 @@ export default function Contact() {
                   name="email"
                   required
                   disabled={isSubmitting}
-                  className="w-full px-4 py-3 bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-colors disabled:opacity-60"
+                  className="w-full rounded-lg border border-neutral-300 bg-white px-4 py-3 transition-colors focus:border-transparent focus:ring-2 focus:ring-primary-500 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-800"
                 />
               </div>
               <div>
                 <label
                   htmlFor="message"
-                  className="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2"
+                  className="mb-2 block text-sm font-medium text-neutral-700 dark:text-neutral-300"
                 >
                   Message
                 </label>
@@ -120,95 +155,78 @@ export default function Contact() {
                   rows={5}
                   required
                   disabled={isSubmitting}
-                  className="w-full px-4 py-3 bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-colors resize-none disabled:opacity-60"
+                  className="w-full resize-none rounded-lg border border-neutral-300 bg-white px-4 py-3 transition-colors focus:border-transparent focus:ring-2 focus:ring-primary-500 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-800"
                 />
               </div>
-              <button
-                type="submit"
+              <HoldProgressButton
                 disabled={isSubmitting}
-                className="btn-primary w-full disabled:opacity-60 disabled:cursor-not-allowed disabled:transform-none disabled:hover:scale-100"
-              >
-                {isSubmitting ? (
-                  <>
-                    <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                    Sending...
-                  </>
-                ) : (
-                  <>
-                    <Send className="w-5 h-5 mr-2" />
-                    Send Message
-                  </>
-                )}
+                busy={isSubmitting || progress !== null}
+                progress={progress}
+                done={done}
+                onConfirm={() => {
+                  void submitForm();
+                }}
+              />
+              <p className="text-center text-xs text-neutral-500 dark:text-neutral-400">
+                Hold the button to send. Press Enter in a field if you prefer a standard submit.
+              </p>
+              <button type="submit" className="sr-only">
+                Send message
               </button>
             </form>
           </Reveal>
 
-          {/* Contact Info */}
           <Reveal delay={150}>
             <div className="space-y-8">
               <div>
-                <h3 className="text-2xl font-heading font-semibold mb-6">
-                  Let&apos;s Connect
-                </h3>
-                <p className="text-neutral-600 dark:text-neutral-400 leading-relaxed">
-                  I&apos;m always open to discussing new opportunities, creative
-                  ideas, or potential collaborations. Whether you have a project in
-                  mind or just want to say hello, feel free to reach out!
+                <h3 className="mb-6 font-heading text-2xl font-semibold">Let&apos;s Connect</h3>
+                <p className="leading-relaxed text-neutral-600 dark:text-neutral-400">
+                  {profile.connectBlurb}
                 </p>
               </div>
 
               <div>
-                <h4 className="font-semibold mb-4">Follow Me</h4>
+                <h4 className="mb-4 font-semibold">Follow Me</h4>
                 <div className="flex space-x-4">
                   <a
-                    href="https://github.com/tshepang-hub"
+                    href={profile.github}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="GitHub"
                     className="social-link"
                   >
-                    <Github className="w-5 h-5" />
+                    <Github className="h-5 w-5" />
                   </a>
                   <a
-                    href="https://www.linkedin.com/in/tshepang-baloyi-95487b324/"
+                    href={profile.linkedin}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="LinkedIn"
                     className="social-link"
                   >
-                    <Linkedin className="w-5 h-5" />
+                    <Linkedin className="h-5 w-5" />
                   </a>
-                  <a
-                    href="mailto:Tshepangbaloyi26@gmail.com"
-                    aria-label="Email"
-                    className="social-link"
-                  >
-                    <Mail className="w-5 h-5" />
+                  <a href={`mailto:${profile.email}`} aria-label="Email" className="social-link">
+                    <Mail className="h-5 w-5" />
                   </a>
-                  <a href="tel:+27814549483" aria-label="Phone" className="social-link">
-                    <Phone className="w-5 h-5" />
+                  <a href={profile.phoneHref} aria-label="Phone" className="social-link">
+                    <Phone className="h-5 w-5" />
                   </a>
                 </div>
               </div>
 
               <div className="space-y-4">
                 <div className="flex items-center space-x-3">
-                  <Mail className="w-5 h-5 text-primary-600 dark:text-primary-400" />
-                  <span className="text-neutral-600 dark:text-neutral-300">
-                    Tshepangbaloyi26@gmail.com
-                  </span>
+                  <Mail className="h-5 w-5 text-primary-600 dark:text-primary-400" />
+                  <span className="text-neutral-600 dark:text-neutral-300">{profile.email}</span>
                 </div>
                 <div className="flex items-center space-x-3">
-                  <Phone className="w-5 h-5 text-primary-600 dark:text-primary-400" />
-                  <span className="text-neutral-600 dark:text-neutral-300">
-                    +27 81 454 9483
-                  </span>
+                  <Phone className="h-5 w-5 text-primary-600 dark:text-primary-400" />
+                  <span className="text-neutral-600 dark:text-neutral-300">{profile.phone}</span>
                 </div>
                 <div className="flex items-center space-x-3">
-                  <MapPin className="w-5 h-5 text-primary-600 dark:text-primary-400" />
-                  <span className="text-neutral-600 dark:text-neutral-300">
-                    South Africa
-                  </span>
+                  <MapPin className="h-5 w-5 text-primary-600 dark:text-primary-400" />
+                  <span className="text-neutral-600 dark:text-neutral-300">{profile.location}</span>
                 </div>
               </div>
             </div>
@@ -216,12 +234,11 @@ export default function Contact() {
         </div>
       </div>
 
-      {/* Notification toast */}
       {notification && (
         <div
           role="status"
           aria-live="polite"
-          className={`fixed top-4 right-4 z-50 p-4 rounded-lg shadow-lg max-w-sm text-white ${
+          className={`fixed right-4 top-4 z-50 max-w-sm rounded-lg p-4 text-white shadow-lg ${
             notification.type === "success" ? "bg-accent-500" : "bg-red-500"
           }`}
         >

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Outfit, Plus_Jakarta_Sans } from "next/font/google";
+import Providers from "@/components/Providers";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -46,7 +47,7 @@ export default function RootLayout({
       <body
         className={`${plusJakarta.variable} ${outfit.variable} bg-white dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 font-sans overflow-x-hidden antialiased`}
       >
-        {children}
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

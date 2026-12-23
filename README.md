@@ -4,11 +4,15 @@ Personal portfolio website built with **Next.js (App Router)**, **TypeScript**, 
 
 ## Features
 
-- Dark/light theme with system preference detection
+- Dark/light theme with a squash toggle and system preference detection
+- High-craft micro-interactions: magnetic buttons, gliding nav pill, expanding search, origin-aware menu
 - Typing hero animation and scroll-reveal sections
 - Project covers generated from the logos of each project's tech stack
 - Every project includes a "Problem it solves" write-up
-- Fully responsive with a mobile slide-in menu
+- Project search from the navbar
+- Hold-to-send contact form with a button-to-progress submit state
+- Groq-powered assistant that answers questions about Tshepang
+- Fully responsive layout
 
 ## Getting Started
 
@@ -55,17 +59,35 @@ The contact form sends messages directly to your inbox via [Web3Forms](https://w
 
 Without this key, the form will show a configuration error when someone tries to send a message.
 
+## Portfolio assistant setup
+
+The chat widget answers questions about Tshepang using [Groq](https://console.groq.com). The API key stays on the server.
+
+1. Create a free API key at [console.groq.com](https://console.groq.com)
+2. Add it to `.env.local`:
+   ```bash
+   GROQ_API_KEY=your_groq_api_key_here
+   ```
+3. On Vercel, add the same value as `GROQ_API_KEY` under **Project Settings → Environment Variables**
+4. Redeploy the site
+
+Optional: set `GROQ_MODEL` if you want a different Groq chat model. The default is `openai/gpt-oss-20b`.
+
+Without this key, the widget stays visible and explains that the assistant is not configured yet.
+
 ## Project Structure
 
 ```
-app/            # Next.js App Router pages, layout, global styles
-components/     # React components (Navbar, Hero, Projects, etc.)
-lib/            # Data: projects, skills, tech icon mappings
+app/            # Next.js App Router pages, API routes, global styles
+components/     # React components (Navbar, Hero, Projects, chat, etc.)
+components/micro/  # High-craft interaction components
+lib/            # Profile, projects, skills, and search state
 public/         # Static assets
 ```
 
 ## Editing Content
 
+- **Profile / assistant knowledge**: edit `lib/profile.ts`
 - **Projects**: edit `lib/projects.ts` (title, description, problem statement, technologies, links)
 - **Skills**: edit `lib/skills.ts`
 - **Tech logos/colors**: edit `lib/tech-icons.ts`

@@ -1,14 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Menu, Moon, Sun, X } from "lucide-react";
+import { Menu } from "lucide-react";
+import { profile } from "@/lib/profile";
+import OriginMenu from "./micro/OriginMenu";
+import SearchExpand from "./micro/SearchExpand";
+import TabPill from "./micro/TabPill";
+import ToggleSquash from "./micro/ToggleSquash";
 
 const navItems = [
-  { href: "#home", label: "Home" },
-  { href: "#about", label: "About" },
-  { href: "#skills", label: "Skills" },
-  { href: "#projects", label: "Projects" },
-  { href: "#contact", label: "Contact" },
+  { id: "home", href: "#home", label: "Home" },
+  { id: "about", href: "#about", label: "About" },
+  { id: "skills", href: "#skills", label: "Skills" },
+  { id: "projects", href: "#projects", label: "Projects" },
+  { id: "contact", href: "#contact", label: "Contact" },
 ];
 
 export default function Navbar() {
@@ -44,93 +49,53 @@ export default function Navbar() {
     };
   }, [menuOpen]);
 
-  const toggleTheme = () => {
-    const html = document.documentElement;
-    const isDark = html.classList.toggle("dark");
-    localStorage.setItem("theme", isDark ? "dark" : "light");
-  };
-
-  const linkClass = (href: string) =>
-    `nav-link ${activeSection === href.slice(1) ? "text-primary-600 dark:text-primary-400" : ""}`;
-
   return (
     <nav
-      className={`fixed top-0 w-full z-50 transition-all duration-300 ${
+      className={`fixed top-0 z-50 w-full transition-all duration-300 ${
         scrolled ? "glass-light" : "bg-transparent"
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="flex h-16 items-center justify-between gap-3">
           <a
             href="#home"
-            className="text-2xl font-heading font-bold text-primary-600 dark:text-primary-400"
+            className="font-heading text-2xl font-bold text-primary-600 dark:text-primary-400"
           >
-            TB
+            {profile.initials}
           </a>
 
-          {/* Desktop navigation */}
-          <div className="hidden md:flex items-baseline space-x-8">
-            {navItems.map((item) => (
-              <a key={item.href} href={item.href} className={linkClass(item.href)}>
-                {item.label}
-              </a>
-            ))}
-          </div>
+          <TabPill items={navItems} activeId={activeSection} />
 
-          <div className="flex items-center space-x-4">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <SearchExpand />
+            <ToggleSquash />
             <button
-              onClick={toggleTheme}
-              aria-label="Toggle theme"
-              className="p-2 rounded-lg glass hover:glass-light transition-all duration-200"
-            >
-              <Sun className="w-5 h-5 hidden dark:block" />
-              <Moon className="w-5 h-5 block dark:hidden" />
-            </button>
-
-            <button
+              type="button"
               onClick={() => setMenuOpen(true)}
               aria-label="Open menu"
-              className="md:hidden p-2 rounded-lg glass hover:glass-light transition-all duration-200"
+              aria-expanded={menuOpen}
+              className="rounded-lg p-2 glass transition-all duration-200 hover:glass-light md:hidden"
             >
-              <Menu className="w-5 h-5" />
+              <Menu className="h-5 w-5" />
             </button>
           </div>
         </div>
       </div>
 
-      {/* Mobile navigation */}
-      <div
-        className={`md:hidden fixed top-0 right-0 h-screen w-80 glass-light bg-white/95 dark:bg-neutral-950/95 z-40 transition-transform duration-300 ${
-          menuOpen ? "translate-x-0" : "translate-x-full"
-        }`}
-      >
-        <div className="px-6 py-6">
-          <div className="flex items-center justify-between mb-8">
-            <span className="text-2xl font-heading font-bold text-primary-600 dark:text-primary-400">
-              Menu
-            </span>
-            <button
+      <OriginMenu open={menuOpen} onClose={() => setMenuOpen(false)}>
+        <div className="space-y-2">
+          {navItems.map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
               onClick={() => setMenuOpen(false)}
-              aria-label="Close menu"
-              className="p-2 rounded-lg hover:bg-neutral-200 dark:hover:bg-neutral-800 transition-colors"
+              className="mobile-nav-link"
             >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-          <div className="space-y-4">
-            {navItems.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                onClick={() => setMenuOpen(false)}
-                className="mobile-nav-link"
-              >
-                {item.label}
-              </a>
-            ))}
-          </div>
+              {item.label}
+            </a>
+          ))}
         </div>
-      </div>
+      </OriginMenu>
     </nav>
   );
 }

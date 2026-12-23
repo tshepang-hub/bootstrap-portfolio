@@ -2,13 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { ChevronDown, Eye, Mail } from "lucide-react";
-
-const phrases = [
-  "Full Stack Developer",
-  "UI/UX Enthusiast",
-  "Problem Solver",
-  "Creative Thinker",
-];
+import { profile } from "@/lib/profile";
+import MagneticButton from "./micro/MagneticButton";
 
 export default function Hero() {
   const [text, setText] = useState("");
@@ -20,7 +15,7 @@ export default function Hero() {
     let timeout: ReturnType<typeof setTimeout>;
 
     const tick = () => {
-      const current = phrases[phraseIndex];
+      const current = profile.roles[phraseIndex];
       charIndex = deleting ? charIndex - 1 : charIndex + 1;
       setText(current.substring(0, charIndex));
 
@@ -30,7 +25,7 @@ export default function Hero() {
         deleting = true;
       } else if (deleting && charIndex === 0) {
         deleting = false;
-        phraseIndex = (phraseIndex + 1) % phrases.length;
+        phraseIndex = (phraseIndex + 1) % profile.roles.length;
         speed = 200;
       }
       timeout = setTimeout(tick, speed);
@@ -43,67 +38,62 @@ export default function Hero() {
   return (
     <section
       id="home"
-      className="min-h-screen flex items-center justify-center relative overflow-hidden"
+      className="relative flex min-h-screen items-center justify-center overflow-hidden"
     >
-      {/* Background gradient */}
       <div className="absolute inset-0 bg-gradient-to-br from-primary-50 via-white to-accent-50 dark:from-neutral-950 dark:via-neutral-900 dark:to-neutral-800" />
 
-      {/* Floating elements */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-20 left-10 w-64 h-64 bg-primary-200 dark:bg-primary-900 rounded-full mix-blend-multiply dark:mix-blend-screen filter blur-xl opacity-20 animate-float" />
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute left-10 top-20 h-64 w-64 animate-float rounded-full bg-primary-200 opacity-20 mix-blend-multiply blur-xl filter dark:bg-primary-900 dark:mix-blend-screen" />
         <div
-          className="absolute top-40 right-10 w-72 h-72 bg-accent-200 dark:bg-accent-900 rounded-full mix-blend-multiply dark:mix-blend-screen filter blur-xl opacity-20 animate-float"
+          className="absolute right-10 top-40 h-72 w-72 animate-float rounded-full bg-accent-200 opacity-20 mix-blend-multiply blur-xl filter dark:bg-accent-900 dark:mix-blend-screen"
           style={{ animationDelay: "2s" }}
         />
         <div
-          className="absolute bottom-20 left-20 w-80 h-80 bg-primary-300 dark:bg-primary-800 rounded-full mix-blend-multiply dark:mix-blend-screen filter blur-xl opacity-20 animate-float"
+          className="absolute bottom-20 left-20 h-80 w-80 animate-float rounded-full bg-primary-300 opacity-20 mix-blend-multiply blur-xl filter dark:bg-primary-800 dark:mix-blend-screen"
           style={{ animationDelay: "4s" }}
         />
       </div>
 
-      <div className="relative z-10 w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-28 text-center">
-        {/* Availability badge */}
-        <div className="inline-flex items-center gap-2 glass-light rounded-full px-4 py-1.5 mb-8 text-sm font-medium text-neutral-700 dark:text-neutral-300 shadow-sm">
+      <div className="relative z-10 mx-auto w-full max-w-4xl px-4 py-28 text-center sm:px-6 lg:px-8">
+        <div className="glass-light mb-8 inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-medium text-neutral-700 shadow-sm dark:text-neutral-300">
           <span className="relative flex h-2.5 w-2.5">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent-400 opacity-75" />
-            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-accent-500" />
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent-400 opacity-75" />
+            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-accent-500" />
           </span>
-          Available for new opportunities
+          {profile.availability}
         </div>
 
-        <h1 className="text-5xl sm:text-6xl md:text-7xl font-heading font-bold tracking-tight leading-[1.1] mb-5">
+        <h1 className="mb-5 font-heading text-5xl font-bold leading-[1.1] tracking-tight sm:text-6xl md:text-7xl">
           Hi, I&apos;m{" "}
-          <span className="bg-gradient-to-r from-primary-600 via-primary-500 to-accent-500 dark:from-primary-400 dark:via-primary-300 dark:to-accent-400 bg-clip-text text-transparent">
-            Tshepang
+          <span className="bg-gradient-to-r from-primary-600 via-primary-500 to-accent-500 bg-clip-text text-transparent dark:from-primary-400 dark:via-primary-300 dark:to-accent-400">
+            {profile.firstName}
           </span>
         </h1>
 
-        <div className="flex items-center justify-center h-9 md:h-11 mb-6">
-          <span className="typing font-heading text-2xl md:text-3xl font-medium tracking-tight text-neutral-600 dark:text-neutral-300">
+        <div className="mb-6 flex h-9 items-center justify-center md:h-11">
+          <span className="typing font-heading text-2xl font-medium tracking-tight text-neutral-600 dark:text-neutral-300 md:text-3xl">
             {text}
           </span>
         </div>
 
-        <p className="text-base md:text-lg text-neutral-500 dark:text-neutral-400 mb-10 max-w-xl mx-auto leading-relaxed text-balance">
-          Full Stack Developer passionate about creating innovative digital
-          experiences with modern web technologies and clean, efficient code.
+        <p className="mx-auto mb-10 max-w-xl text-balance text-base leading-relaxed text-neutral-500 dark:text-neutral-400 md:text-lg">
+          {profile.tagline}
         </p>
 
-        <div className="flex flex-col sm:flex-row items-center gap-4 justify-center">
-          <a href="#projects" className="btn-primary w-full sm:w-auto">
-            <Eye className="w-5 h-5 mr-2" />
+        <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
+          <MagneticButton href="#projects" className="btn-primary w-full sm:w-auto">
+            <Eye className="mr-2 h-5 w-5" />
             View My Work
-          </a>
-          <a href="#contact" className="btn-secondary w-full sm:w-auto">
-            <Mail className="w-5 h-5 mr-2" />
+          </MagneticButton>
+          <MagneticButton href="#contact" className="btn-secondary w-full sm:w-auto">
+            <Mail className="mr-2 h-5 w-5" />
             Get In Touch
-          </a>
+          </MagneticButton>
         </div>
       </div>
 
-      {/* Scroll indicator */}
-      <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 animate-bounce">
-        <ChevronDown className="w-6 h-6 text-neutral-400" />
+      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 animate-bounce">
+        <ChevronDown className="h-6 w-6 text-neutral-400" />
       </div>
     </section>
   );
