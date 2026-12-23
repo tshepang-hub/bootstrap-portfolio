@@ -1,0 +1,11 @@
+export const MAX_MESSAGE_LENGTH = 400;
+export const MAX_ASSISTANT_LENGTH = 2000;
+export const MAX_USER_TURNS = 6;
+export const MAX_CONVERSATION_CHARS = 8000;
+export const MAX_BODY_BYTES = 12_000;
+export const MIN_REQUEST_GAP_MS = 2_000;
+export const RATE_LIMIT_MINUTE_MAX = 3;
+export const RATE_LIMIT_HOUR_MAX = 20;
+export const RATE_LIMIT_DAY_MAX = 40;
+export const GLOBAL_HOUR_MAX = 120;
+export const GLOBAL_DAY_MAX = 400;

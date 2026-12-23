@@ -75,6 +75,8 @@ Optional: set `GROQ_MODEL` if you want a different Groq chat model. The default 
 
 Without this key, the widget stays visible and explains that the assistant is not configured yet.
 
+The assistant is limited to reduce abuse and protect the Groq quota: short questions, a small number of turns per chat, per-visitor rate limits, and a site-wide daily cap. Visitors who hit a limit are pointed to the contact form.
+
 ## Project Structure
 
 ```
@@ -88,6 +90,7 @@ public/         # Static assets
 ## Editing Content
 
 - **Profile / assistant knowledge**: edit `lib/profile.ts`
-- **Projects**: edit `lib/projects.ts` (title, description, problem statement, technologies, links)
+- **Projects**: edit `lib/projects.ts` (title, problem, solution, details, technologies, links)
+- **Assistant limits**: edit `lib/chat-limits.ts`
 - **Skills**: edit `lib/skills.ts`
 - **Tech logos/colors**: edit `lib/tech-icons.ts`

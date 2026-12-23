@@ -7,6 +7,12 @@ import {
   ASK_ASSISTANT_EVENT,
   type AskAssistantDetail,
 } from "@/lib/assistant-events";
+import {
+  MAX_ASSISTANT_LENGTH,
+  MAX_MESSAGE_LENGTH,
+  MAX_USER_TURNS,
+  MIN_REQUEST_GAP_MS,
+} from "@/lib/chat-limits";
 import { profile, suggestedQuestions } from "@/lib/profile";
 import MagneticButton from "./micro/MagneticButton";
 import SkeletonHandoff from "./micro/SkeletonHandoff";
@@ -25,6 +31,7 @@ export default function ChatWidget() {
   const [configured, setConfigured] = useState<boolean | null>(null);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [cooldownUntil, setCooldownUntil] = useState(0);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const listRef = useRef<HTMLDivElement>(null);
   const scrollY = useMotionValue(0);
@@ -43,6 +50,17 @@ export default function ChatWidget() {
     list.scrollTop = list.scrollHeight;
     scrollY.set(list.scrollTop);
   }, [messages, open, scrollY]);
+
+  useEffect(() => {
+    if (!cooldownUntil) return;
+    const wait = cooldownUntil - Date.now();
+    if (wait <= 0) {
+      setCooldownUntil(0);
+      return;
+    }
+    const timer = window.setTimeout(() => setCooldownUntil(0), wait);
+    return () => window.clearTimeout(timer);
+  }, [cooldownUntil]);
 
   const friendlyError = (error: unknown) => {
     if (error instanceof TypeError && /failed to fetch/i.test(error.message)) {
@@ -69,9 +87,14 @@ export default function ChatWidget() {
     }
   };
 
+  const userTurns = messages.filter((message) => message.role === "user").length;
+  const atTurnLimit = userTurns >= MAX_USER_TURNS;
+  const coolingDown = Date.now() < cooldownUntil;
+  const inputLocked = busy || configured === false || atTurnLimit || coolingDown;
+
   const ask = async (question: string) => {
-    const content = question.trim();
-    if (!content || busy) return;
+    const content = question.trim().slice(0, MAX_MESSAGE_LENGTH);
+    if (!content || busy || atTurnLimit || Date.now() < cooldownUntil) return;
 
     const userMessage: ChatMessage = {
       id: crypto.randomUUID(),
@@ -92,12 +115,16 @@ export default function ChatWidget() {
       const response = await postChat(
         nextMessages.map(({ role, content: text }) => ({
           role,
-          content: role === "assistant" ? text.slice(0, 4000) : text,
+          content: role === "assistant" ? text.slice(0, MAX_ASSISTANT_LENGTH) : text,
         }))
       );
 
       if (!response.ok) {
         const data = (await response.json().catch(() => null)) as { error?: string } | null;
+        const retryAfter = Number(response.headers.get("Retry-After") || "0");
+        if (response.status === 429 && retryAfter > 0) {
+          setCooldownUntil(Date.now() + retryAfter * 1000);
+        }
         throw new Error(data?.error || "The assistant could not answer just now.");
       }
 
@@ -132,6 +159,7 @@ export default function ChatWidget() {
       );
     } finally {
       setBusy(false);
+      setCooldownUntil((current) => Math.max(current, Date.now() + MIN_REQUEST_GAP_MS));
     }
   };
 
@@ -193,6 +221,35 @@ export default function ChatWidget() {
                 <p className="rounded-2xl bg-neutral-100 px-3 py-2 text-sm text-neutral-600 dark:bg-neutral-900 dark:text-neutral-300">
                   The assistant is not configured yet. Add a Groq API key to enable answers.
                 </p>
+              ) : atTurnLimit && messages.length > 0 ? (
+                <>
+                  {messages.map((message) => (
+                    <VelocityTilt
+                      key={message.id}
+                      scrollY={scrollY}
+                      className={`max-w-[90%] ${message.role === "user" ? "ml-auto" : ""}`}
+                    >
+                      <div
+                        className={`rounded-2xl px-3 py-2 text-sm leading-relaxed ${
+                          message.role === "user"
+                            ? "bg-primary-600 text-white"
+                            : "bg-neutral-100 text-neutral-800 dark:bg-neutral-900 dark:text-neutral-100"
+                        }`}
+                      >
+                        {message.role === "assistant" ? (
+                          <SkeletonHandoff loading={Boolean(message.pending)}>
+                            <p className="whitespace-pre-wrap">{message.content}</p>
+                          </SkeletonHandoff>
+                        ) : (
+                          <p className="whitespace-pre-wrap">{message.content}</p>
+                        )}
+                      </div>
+                    </VelocityTilt>
+                  ))}
+                  <p className="rounded-2xl bg-neutral-100 px-3 py-2 text-sm text-neutral-600 dark:bg-neutral-900 dark:text-neutral-300">
+                    You have reached the {MAX_USER_TURNS}-question limit for this chat. Use the contact form if you want to continue the conversation.
+                  </p>
+                </>
               ) : messages.length === 0 ? (
                 <div className="space-y-3">
                   <p className="text-sm text-neutral-600 dark:text-neutral-300">
@@ -204,6 +261,7 @@ export default function ChatWidget() {
                         key={question}
                         type="button"
                         onClick={() => void ask(question)}
+                        disabled={inputLocked}
                         className="rounded-full bg-primary-50 px-3 py-1.5 text-left text-xs font-medium text-primary-700 hover:bg-primary-100 dark:bg-primary-950/50 dark:text-primary-300"
                       >
                         {question}
@@ -243,15 +301,21 @@ export default function ChatWidget() {
                 <input
                   value={input}
                   onChange={(event) => setInput(event.target.value)}
-                  maxLength={500}
-                  disabled={busy || configured === false}
-                  placeholder="Ask a question"
+                  maxLength={MAX_MESSAGE_LENGTH}
+                  disabled={inputLocked}
+                  placeholder={
+                    atTurnLimit
+                      ? "Question limit reached"
+                      : coolingDown
+                        ? "Please wait a moment"
+                        : "Ask a question"
+                  }
                   aria-label="Ask a question about Tshepang"
                   className="h-11 flex-1 rounded-full border border-neutral-300 bg-white px-4 text-sm outline-none focus:ring-2 focus:ring-primary-500 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900"
                 />
                 <MagneticButton
                   type="submit"
-                  disabled={busy || configured === false || !input.trim()}
+                  disabled={inputLocked || !input.trim()}
                   ariaLabel="Send question"
                   className="flex h-11 w-11 items-center justify-center rounded-full bg-primary-600 text-white disabled:opacity-50"
                 >
